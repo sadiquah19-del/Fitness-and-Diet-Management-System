@@ -1,0 +1,1164 @@
+import java.util.*;
+import java.io.*;
+import java.time.*;
+import java.util.concurrent.*;
+
+// 1. Interface
+interface WorkoutPlan {
+    ArrayList<String> getWorkoutSuggestions(Member member);
+}
+
+// 2. Custom Exception
+class InvalidInputException extends Exception {
+    InvalidInputException(String message) {
+        super(message);
+    }
+}
+
+// 3. Abstraction
+abstract class User implements Serializable {
+    String name, username, password;
+
+    User(String name, String username, String password) {
+        this.name = name;
+        this.username = username;
+        this.password = password;
+    }
+
+    abstract void showRole();
+}
+
+// 4. Member Class
+class Member extends User {
+
+    int age;
+    String goal, activity, foodPreference, allergy;
+
+    LocalTime breakfastTime = LocalTime.of(8, 0);
+    LocalTime lunchTime = LocalTime.of(13, 0);
+    LocalTime dinnerTime = LocalTime.of(20, 0);
+
+    Member(String name, String username, String password,
+           int age, String goal, String activity,
+           String foodPreference, String allergy) {
+
+        super(name, username, password);
+
+        this.age = age;
+        this.goal = goal;
+        this.activity = activity;
+        this.foodPreference = foodPreference;
+        this.allergy = allergy;
+    }
+
+    void showRole() {
+        System.out.println("Role: Member");
+    }
+}
+
+// 5. Admin Class
+class Admin extends User {
+
+    Admin() {
+        super("System Admin", "admin", "admin123");
+    }
+
+    void showRole() {
+        System.out.println("Role: Admin");
+    }
+}
+
+// 6. Workout Recommendation
+class WorkoutRecommendation implements WorkoutPlan {
+
+    public ArrayList<String> getWorkoutSuggestions(Member member) {
+
+        ArrayList<String> suggestions = new ArrayList<>();
+
+        if (member.goal.equals("Flexibility")) {
+            suggestions.add("Gentle Stretching");
+            suggestions.add("Basic Yoga");
+            suggestions.add("Mobility Exercises");
+        }
+
+        else if (member.goal.equals("Strength")) {
+            suggestions.add("Wall Push-ups");
+            suggestions.add("Bodyweight Exercises");
+            suggestions.add("Gentle Resistance Exercises");
+        }
+
+        else if (member.goal.equals("General Fitness")) {
+            suggestions.add("Walking");
+            suggestions.add("Cycling");
+            suggestions.add("Gentle Yoga");
+        }
+
+        else {
+            suggestions.add("Walking");
+            suggestions.add("Stretching");
+            suggestions.add("Light Physical Activities");
+        }
+
+        if (member.activity.equals("Beginner")) {
+            suggestions.add("Start with comfortable short sessions");
+        }
+
+        else if (member.activity.equals("Intermediate")) {
+            suggestions.add("Follow a regular activity routine");
+        }
+
+        else {
+            suggestions.add("Include suitable rest and recovery time");
+        }
+
+        return suggestions;
+    }
+}
+
+// 7. Diet Recommendation
+class DietRecommendation {
+
+    static ArrayList<String> getSuggestions(Member member) {
+
+        ArrayList<String> suggestions = new ArrayList<>();
+
+        String[] types = {"Breakfast", "Lunch", "Dinner"};
+
+        for (String type : types) {
+
+            ArrayList<String> options =
+                MealReminder.getMealOptions(member, type);
+
+            if (!options.isEmpty()) {
+                suggestions.add(type + ": " + options.get(0));
+            } else {
+                suggestions.add(
+                    type + ": Please choose a suitable meal manually."
+                );
+            }
+        }
+
+        return suggestions;
+    }
+}
+
+// 8. Meal Reminder
+class MealReminder {
+
+    static ArrayList<String> getMealOptions(
+            Member member, String type) {
+
+        ArrayList<String> options = new ArrayList<>();
+
+        String[][] meals = {
+            {"Breakfast", "Oats with fruit", "Vegetarian", "oats,fruit,milk"},
+            {"Breakfast", "Egg and whole grain bread", "Non-Vegetarian", "egg,bread"},
+            {"Breakfast", "Fruit and yogurt", "Vegetarian", "fruit,milk,yogurt"},
+
+            {"Lunch", "Rice with vegetables and lentils", "Vegetarian", "rice,vegetables,lentils"},
+            {"Lunch", "Rice with fish and vegetables", "Non-Vegetarian", "rice,fish,vegetables"},
+
+            {"Dinner", "Roti with mixed vegetables", "Vegetarian", "roti,vegetables"},
+            {"Dinner", "Rice with chicken and vegetables", "Non-Vegetarian", "rice,chicken,vegetables"}
+        };
+
+        for (String[] meal : meals) {
+
+            if (!meal[0].equals(type)) {
+                continue;
+            }
+
+            boolean correctPreference =
+                member.foodPreference.equals("Both") ||
+                member.foodPreference.equals(meal[2]);
+
+            boolean allergyFound = false;
+
+            String[] allergies =
+                member.allergy.toLowerCase().split(",");
+
+            for (String allergy : allergies) {
+
+                String a = allergy.trim();
+
+                if (!a.isEmpty() && !a.equals("none") &&
+                    Arrays.asList(meal[3].toLowerCase().split(","))
+                    .contains(a)) {
+
+                    allergyFound = true;
+                    break;
+                }
+            }
+
+            if (correctPreference && !allergyFound) {
+                options.add(meal[1]);
+            }
+        }
+
+        return options;
+    }
+}
+
+// 9. Workout Record
+class WorkoutRecord implements Serializable {
+
+    String username, workoutName;
+    int duration;
+
+    WorkoutRecord(String username, String workoutName, int duration) {
+        this.username = username;
+        this.workoutName = workoutName;
+        this.duration = duration;
+    }
+}
+
+// 10. Meal Record
+class MealRecord implements Serializable {
+
+    String username, foodName, mealType;
+
+    MealRecord(String username, String foodName, String mealType) {
+        this.username = username;
+        this.foodName = foodName;
+        this.mealType = mealType;
+    }
+}
+
+// 11. Generic Class
+class DataManager<T extends Serializable> implements Serializable {
+
+    ArrayList<T> list = new ArrayList<>();
+
+    void add(T item) {
+        list.add(item);
+    }
+
+    ArrayList<T> getAll() {
+        return list;
+    }
+}
+
+// 12. App Data
+class AppData implements Serializable {
+
+    DataManager<Member> members = new DataManager<>();
+    DataManager<WorkoutRecord> workouts = new DataManager<>();
+    DataManager<MealRecord> meals = new DataManager<>();
+
+    HashSet<String> usernames = new HashSet<>();
+    TreeSet<String> foodNames = new TreeSet<>();
+}
+
+// 13. File Handling
+class FileManager {
+
+    static void save(AppData data) throws IOException {
+
+        ObjectOutputStream out = new ObjectOutputStream(
+            new FileOutputStream("fitness_data.dat")
+        );
+
+        out.writeObject(data);
+        out.close();
+
+        System.out.println("Data saved successfully!");
+    }
+
+    static AppData load()
+            throws IOException, ClassNotFoundException {
+
+        ObjectInputStream in = new ObjectInputStream(
+            new FileInputStream("fitness_data.dat")
+        );
+
+        AppData data = (AppData) in.readObject();
+        in.close();
+
+        return data;
+    }
+}
+
+// 14. Main Class
+public class Main {
+
+    static Scanner sc = new Scanner(System.in);
+
+    static AppData data = new AppData();
+
+    static Member currentMember = null;
+    static Admin currentAdmin = null;
+
+    static WorkoutRecommendation workoutService =
+        new WorkoutRecommendation();
+
+    static ScheduledExecutorService reminderService;
+
+    static volatile String pendingMeal = null;
+    static volatile String pendingSuggestion = null;
+
+    static volatile LocalDateTime remindLaterAt = null;
+    static volatile String postponedMealType = null;
+
+    static Set<String> remindedMealsToday = new HashSet<>();
+
+    static int alternativeIndex = 0;
+
+    // String Input
+    static String input(String message) {
+        System.out.print(message);
+        return sc.nextLine().trim();
+    }
+
+    // Integer Input
+    static int readInt(String message) {
+
+        while (true) {
+
+            try {
+
+                System.out.print(message);
+                int value = Integer.parseInt(sc.nextLine());
+
+                if (value <= 0) {
+                    throw new InvalidInputException(
+                        "Please enter a positive number!"
+                    );
+                }
+
+                return value;
+
+            } catch (NumberFormatException e) {
+                System.out.println("Please enter a valid number!");
+            } catch (InvalidInputException e) {
+                System.out.println(e.getMessage());
+            }
+        }
+    }
+
+    // Registration
+    static void register() {
+
+        System.out.println("\n===== REGISTRATION =====");
+
+        String name = input("Enter full name: ");
+        String username = input("Enter username: ");
+
+        if (name.isEmpty() || username.isEmpty()) {
+            System.out.println("Name and username cannot be empty!");
+            return;
+        }
+
+        if (username.equalsIgnoreCase("admin") ||
+            data.usernames.contains(username.toLowerCase())) {
+
+            System.out.println("Username already exists or is reserved!");
+            return;
+        }
+
+        String password = input("Enter password: ");
+
+        if (password.isEmpty()) {
+            System.out.println("Password cannot be empty!");
+            return;
+        }
+
+        int age = readInt("Enter age: ");
+
+        if (age > 120) {
+            System.out.println("Please enter a valid age!");
+            return;
+        }
+
+        System.out.println("\nSelect Fitness Goal:");
+        System.out.println("1. General Fitness");
+        System.out.println("2. Flexibility");
+        System.out.println("3. Strength");
+        System.out.println("4. Healthy Habits");
+
+        int g = readInt("Enter choice: ");
+
+        String goal;
+
+        switch (g) {
+            case 1: goal = "General Fitness"; break;
+            case 2: goal = "Flexibility"; break;
+            case 3: goal = "Strength"; break;
+            case 4: goal = "Healthy Habits"; break;
+            default:
+                System.out.println("Invalid goal!");
+                return;
+        }
+
+        System.out.println("\nSelect Activity Level:");
+        System.out.println("1. Beginner");
+        System.out.println("2. Intermediate");
+        System.out.println("3. Active");
+
+        int a = readInt("Enter choice: ");
+
+        String activity;
+
+        switch (a) {
+            case 1: activity = "Beginner"; break;
+            case 2: activity = "Intermediate"; break;
+            case 3: activity = "Active"; break;
+            default:
+                System.out.println("Invalid activity level!");
+                return;
+        }
+
+        System.out.println("\nFood Preference:");
+        System.out.println("1. Vegetarian");
+        System.out.println("2. Non-Vegetarian");
+        System.out.println("3. Both");
+
+        int f = readInt("Enter choice: ");
+
+        String preference;
+
+        switch (f) {
+            case 1: preference = "Vegetarian"; break;
+            case 2: preference = "Non-Vegetarian"; break;
+            case 3: preference = "Both"; break;
+            default:
+                System.out.println("Invalid preference!");
+                return;
+        }
+
+        String allergy = input(
+            "Enter food allergies (comma separated, or None): "
+        );
+
+        if (allergy.isEmpty()) {
+            allergy = "None";
+        }
+
+        Member member = new Member(
+            name, username, password, age,
+            goal, activity, preference, allergy
+        );
+
+        data.members.add(member);
+        data.usernames.add(username.toLowerCase());
+
+        System.out.println("\nRegistration successful!");
+        System.out.println("Default Meal Reminder Times:");
+        System.out.println("Breakfast: 08:00 AM");
+        System.out.println("Lunch: 01:00 PM");
+        System.out.println("Dinner: 08:00 PM");
+    }
+
+    // Login
+    static void login() {
+
+        System.out.println("\n===== LOGIN =====");
+
+        String username = input("Enter username: ");
+        String password = input("Enter password: ");
+
+        for (Member member : data.members.getAll()) {
+
+            if (member.username.equalsIgnoreCase(username) &&
+                member.password.equals(password)) {
+
+                currentMember = member;
+
+                System.out.println("Login successful!");
+
+                startMealReminder();
+                memberMenu();
+                stopMealReminder();
+
+                return;
+            }
+        }
+
+        System.out.println("Invalid username or password!");
+    }
+
+    // Profile
+    static void showProfile() {
+
+        System.out.println("\n===== MY PROFILE =====");
+
+        System.out.println("Name: " + currentMember.name);
+        System.out.println("Age: " + currentMember.age);
+        System.out.println("Username: " + currentMember.username);
+        System.out.println("Fitness Goal: " + currentMember.goal);
+        System.out.println("Activity Level: " + currentMember.activity);
+        System.out.println("Food Preference: " + currentMember.foodPreference);
+        System.out.println("Food Allergy: " + currentMember.allergy);
+
+        currentMember.showRole();
+    }
+
+    // Workout Suggestions
+    static void showWorkoutSuggestions() {
+
+        System.out.println("\n===== YOUR WORKOUT SUGGESTIONS =====");
+
+        ArrayList<String> suggestions =
+            workoutService.getWorkoutSuggestions(currentMember);
+
+        for (String item : suggestions) {
+            System.out.println("- " + item);
+        }
+    }
+
+    // Diet Suggestions
+    static void showDietSuggestions() {
+
+        System.out.println("\n===== YOUR DIET SUGGESTIONS =====");
+
+        ArrayList<String> suggestions =
+            DietRecommendation.getSuggestions(currentMember);
+
+        for (String item : suggestions) {
+            System.out.println("- " + item);
+        }
+
+        System.out.println("These are general meal ideas.");
+    }
+
+    // BMI
+    static void calculateBMI() {
+
+        System.out.println("\n===== BMI CALCULATOR =====");
+
+        try {
+
+            System.out.print("Enter weight in kg: ");
+            double weight = Double.parseDouble(sc.nextLine());
+
+            System.out.print("Enter height in meter: ");
+            double height = Double.parseDouble(sc.nextLine());
+
+            if (!Double.isFinite(weight) ||
+                !Double.isFinite(height) ||
+                weight <= 0 || height <= 0) {
+
+                throw new InvalidInputException(
+                    "Weight and height must be positive!"
+                );
+            }
+
+            double bmi = weight / (height * height);
+
+            System.out.printf("Your BMI is: %.2f%n", bmi);
+
+        } catch (NumberFormatException e) {
+            System.out.println("Please enter valid numbers!");
+        } catch (InvalidInputException e) {
+            System.out.println(e.getMessage());
+        }
+    }
+
+    // Track Workout
+    static void trackWorkout() {
+
+        System.out.println("\n===== WORKOUT TRACKER =====");
+
+        String workout = input("Enter completed workout: ");
+
+        if (workout.isEmpty()) {
+            System.out.println("Workout name cannot be empty!");
+            return;
+        }
+
+        int duration = readInt("Enter duration in minutes: ");
+
+        data.workouts.add(
+            new WorkoutRecord(
+                currentMember.username, workout, duration
+            )
+        );
+
+        System.out.println("Workout recorded successfully!");
+    }
+
+    // Track Meal
+    static void trackMeal() {
+
+        System.out.println("\n===== DIET TRACKER =====");
+
+        String food = input("Enter food name: ");
+
+        if (food.isEmpty()) {
+            System.out.println("Food name cannot be empty!");
+            return;
+        }
+
+        System.out.println("1. Breakfast");
+        System.out.println("2. Lunch");
+        System.out.println("3. Dinner");
+
+        int choice = readInt("Select meal type: ");
+
+        String type;
+
+        switch (choice) {
+            case 1: type = "Breakfast"; break;
+            case 2: type = "Lunch"; break;
+            case 3: type = "Dinner"; break;
+            default:
+                System.out.println("Invalid choice!");
+                return;
+        }
+
+        data.meals.add(
+            new MealRecord(currentMember.username, food, type)
+        );
+
+        data.foodNames.add(food);
+
+        System.out.println("Meal recorded successfully!");
+    }
+
+    // View History
+    static void viewHistory() {
+
+        System.out.println("\n===== MY WORKOUT HISTORY =====");
+
+        boolean found = false;
+
+        for (WorkoutRecord w : data.workouts.getAll()) {
+
+            if (w.username.equals(currentMember.username)) {
+
+                System.out.println(
+                    w.workoutName + " - " + w.duration + " minutes"
+                );
+
+                found = true;
+            }
+        }
+
+        if (!found) {
+            System.out.println("No workout history found.");
+        }
+
+        System.out.println("\n===== MY DIET HISTORY =====");
+
+        found = false;
+
+        for (MealRecord m : data.meals.getAll()) {
+
+            if (m.username.equals(currentMember.username)) {
+
+                System.out.println(
+                    m.mealType + " - " + m.foodName
+                );
+
+                found = true;
+            }
+        }
+
+        if (!found) {
+            System.out.println("No diet history found.");
+        }
+    }
+
+    // Change Reminder Time
+    static void changeMealTimes() {
+
+        try {
+
+            System.out.println("\n===== CHANGE MEAL TIMES =====");
+
+            System.out.println("Use 24-hour format (HH:mm).");
+
+            LocalTime b = LocalTime.parse(
+                input("Breakfast time: ")
+            );
+
+            LocalTime l = LocalTime.parse(
+                input("Lunch time: ")
+            );
+
+            LocalTime d = LocalTime.parse(
+                input("Dinner time: ")
+            );
+
+            currentMember.breakfastTime = b;
+            currentMember.lunchTime = l;
+            currentMember.dinnerTime = d;
+
+            remindedMealsToday.clear();
+
+            System.out.println("Meal times updated successfully!");
+
+        } catch (Exception e) {
+            System.out.println("Invalid time! Example: 08:00");
+        }
+    }
+
+    // Handle Meal Reminder
+    static void handleMealReminder() {
+
+        System.out.println("\n===== MEAL REMINDER =====");
+
+        if (pendingMeal == null) {
+            System.out.println("No pending meal reminder.");
+            return;
+        }
+
+        String meal = pendingMeal;
+
+        ArrayList<String> options =
+            MealReminder.getMealOptions(currentMember, meal);
+
+        System.out.println("Meal: " + meal);
+        System.out.println("Suggested Meal: " + pendingSuggestion);
+
+        System.out.println("1. I have eaten");
+        System.out.println("2. Remind me later");
+        System.out.println("3. View another suggestion");
+
+        int choice = readInt("Enter choice: ");
+
+        switch (choice) {
+
+            case 1:
+
+                if (pendingSuggestion == null) {
+                    System.out.println("No meal suggestion available.");
+                    return;
+                }
+
+                data.meals.add(
+                    new MealRecord(
+                        currentMember.username,
+                        pendingSuggestion,
+                        meal
+                    )
+                );
+
+                data.foodNames.add(pendingSuggestion);
+
+                remindedMealsToday.add(
+                    LocalDate.now() + meal
+                );
+
+                System.out.println("Meal recorded successfully!");
+
+                pendingMeal = null;
+                pendingSuggestion = null;
+                alternativeIndex = 0;
+                postponedMealType = null;
+
+                break;
+
+            case 2:
+
+                postponedMealType = meal;
+                remindLaterAt =
+                    LocalDateTime.now().plusMinutes(10);
+
+                pendingMeal = null;
+                pendingSuggestion = null;
+
+                if (!meal.equals("Later Reminder")) {
+                    remindedMealsToday.add(
+                        LocalDate.now() + meal
+                    );
+                }
+
+                System.out.println(
+                    "Reminder postponed for 10 minutes!"
+                );
+
+                break;
+
+            case 3:
+
+                if (options.size() <= 1) {
+                    System.out.println(
+                        "No other suitable meal available."
+                    );
+                } else {
+
+                    alternativeIndex =
+                        (alternativeIndex + 1) % options.size();
+
+                    pendingSuggestion =
+                        options.get(alternativeIndex);
+
+                    System.out.println(
+                        "Another suggestion: " + pendingSuggestion
+                    );
+                }
+
+                break;
+
+            default:
+                System.out.println("Invalid choice!");
+        }
+    }
+
+    // Automatic Reminder
+    static void startMealReminder() {
+
+        reminderService =
+            Executors.newSingleThreadScheduledExecutor();
+
+        reminderService.scheduleAtFixedRate(() -> {
+
+            if (currentMember == null || pendingMeal != null) {
+                return;
+            }
+
+            LocalDateTime now = LocalDateTime.now();
+
+            if (remindLaterAt != null &&
+                !now.isBefore(remindLaterAt)) {
+
+                String meal = postponedMealType;
+
+                ArrayList<String> options =
+                    MealReminder.getMealOptions(currentMember, meal);
+
+                pendingMeal = meal;
+
+                if (!options.isEmpty()) {
+                    pendingSuggestion = options.get(0);
+                }
+
+                remindLaterAt = null;
+
+                System.out.println("\n\n================================");
+                System.out.println("       MEAL TIME REMINDER");
+                System.out.println("================================");
+                System.out.println("Your postponed meal reminder is due!");
+                System.out.println("Meal: " + meal);
+                System.out.println("Select option 10 to respond.");
+                System.out.println("================================");
+
+                return;
+            }
+
+            String today = now.toLocalDate().toString();
+
+            String meal = null;
+
+            if (!now.toLocalTime().isBefore(
+                    currentMember.breakfastTime) &&
+                !remindedMealsToday.contains(today + "Breakfast")) {
+
+                meal = "Breakfast";
+            }
+
+            else if (!now.toLocalTime().isBefore(
+                    currentMember.lunchTime) &&
+                !remindedMealsToday.contains(today + "Lunch")) {
+
+                meal = "Lunch";
+            }
+
+            else if (!now.toLocalTime().isBefore(
+                    currentMember.dinnerTime) &&
+                !remindedMealsToday.contains(today + "Dinner")) {
+
+                meal = "Dinner";
+            }
+
+            if (meal != null) {
+
+                ArrayList<String> options =
+                    MealReminder.getMealOptions(currentMember, meal);
+
+                if (options.isEmpty()) {
+                    return;
+                }
+
+                pendingMeal = meal;
+                pendingSuggestion = options.get(0);
+                alternativeIndex = 0;
+
+                System.out.println("\n\n================================");
+                System.out.println("       MEAL TIME REMINDER");
+                System.out.println("================================");
+                System.out.println("Hello, " + currentMember.name + "!");
+                System.out.println("It's time for your " + meal + "!");
+                System.out.println("Suggested Meal: " + pendingSuggestion);
+                System.out.println("Select option 10 to respond.");
+                System.out.println("================================");
+            }
+
+        }, 0, 15, TimeUnit.SECONDS);
+    }
+
+    // Stop Reminder
+    static void stopMealReminder() {
+
+        if (reminderService != null) {
+            reminderService.shutdownNow();
+            reminderService = null;
+        }
+
+        pendingMeal = null;
+        pendingSuggestion = null;
+        remindLaterAt = null;
+        postponedMealType = null;
+    }
+
+    // Admin Login
+    static void adminLogin() {
+
+        System.out.println("\n===== ADMIN LOGIN =====");
+
+        String username = input("Enter username: ");
+        String password = input("Enter password: ");
+
+        Admin admin = new Admin();
+
+        if (username.equals(admin.username) &&
+            password.equals(admin.password)) {
+
+            currentAdmin = admin;
+
+            System.out.println("Admin login successful!");
+
+            adminMenu();
+
+        } else {
+            System.out.println("Invalid admin information!");
+        }
+    }
+
+    // Admin Dashboard
+    static void adminMenu() {
+
+        while (currentAdmin != null) {
+
+            System.out.println("\n===== ADMIN DASHBOARD =====");
+            System.out.println("1. View All Members");
+            System.out.println("2. View All Workout Records");
+            System.out.println("3. View All Diet Records");
+            System.out.println("4. View Sorted Food List");
+            System.out.println("5. Save Data");
+            System.out.println("6. Logout");
+
+            int choice = readInt("Enter choice: ");
+
+            switch (choice) {
+
+                case 1:
+
+                    for (Member m : data.members.getAll()) {
+                        System.out.println(
+                            m.name + " | " + m.username
+                        );
+                    }
+
+                    break;
+
+                case 2:
+
+                    for (WorkoutRecord w : data.workouts.getAll()) {
+                        System.out.println(
+                            w.username + " | " +
+                            w.workoutName + " | " +
+                            w.duration + " minutes"
+                        );
+                    }
+
+                    break;
+
+                case 3:
+
+                    for (MealRecord m : data.meals.getAll()) {
+                        System.out.println(
+                            m.username + " | " +
+                            m.mealType + " | " + m.foodName
+                        );
+                    }
+
+                    break;
+
+                case 4:
+
+                    for (String food : data.foodNames) {
+                        System.out.println(food);
+                    }
+
+                    break;
+
+                case 5:
+                    saveInBackground();
+                    break;
+
+                case 6:
+                    currentAdmin = null;
+                    System.out.println("Admin logged out!");
+                    break;
+
+                default:
+                    System.out.println("Invalid choice!");
+            }
+        }
+    }
+
+    // Member Dashboard
+    static void memberMenu() {
+
+        while (currentMember != null) {
+
+            System.out.println("\n===== MEMBER DASHBOARD =====");
+            System.out.println("Welcome, " + currentMember.name);
+
+            System.out.println("1. View Profile");
+            System.out.println("2. Get Workout Suggestions");
+            System.out.println("3. Get Diet Suggestions");
+            System.out.println("4. Calculate BMI");
+            System.out.println("5. Track Workout");
+            System.out.println("6. Track Meal");
+            System.out.println("7. View My History");
+            System.out.println("8. Save Data");
+            System.out.println("9. Logout");
+            System.out.println("10. Meal Reminder");
+            System.out.println("11. Change Meal Reminder Time");
+
+            int choice = readInt("Enter choice: ");
+
+            switch (choice) {
+
+                case 1:
+                    showProfile();
+                    break;
+
+                case 2:
+                    showWorkoutSuggestions();
+                    break;
+
+                case 3:
+                    showDietSuggestions();
+                    break;
+
+                case 4:
+                    calculateBMI();
+                    break;
+
+                case 5:
+                    trackWorkout();
+                    break;
+
+                case 6:
+                    trackMeal();
+                    break;
+
+                case 7:
+                    viewHistory();
+                    break;
+
+                case 8:
+                    saveInBackground();
+                    break;
+
+                case 9:
+                    currentMember = null;
+                    System.out.println("Logged out successfully!");
+                    break;
+
+                case 10:
+                    handleMealReminder();
+                    break;
+
+                case 11:
+                    changeMealTimes();
+                    break;
+
+                default:
+                    System.out.println("Invalid choice!");
+            }
+        }
+    }
+
+    // Multithreading
+    static void saveInBackground() {
+
+        Thread saveThread = new Thread(() -> {
+
+            try {
+                FileManager.save(data);
+            } catch (IOException e) {
+                System.out.println("File saving error!");
+            }
+        });
+
+        saveThread.start();
+
+        try {
+            saveThread.join();
+        } catch (InterruptedException e) {
+            System.out.println("Saving interrupted!");
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    // Main Method
+    public static void main(String[] args) {
+
+        File file = new File("fitness_data.dat");
+
+        if (file.exists()) {
+
+            try {
+                data = FileManager.load();
+
+                for (Member m : data.members.getAll()) {
+                    data.usernames.add(m.username.toLowerCase());
+                }
+
+                for (MealRecord m : data.meals.getAll()) {
+                    data.foodNames.add(m.foodName);
+                }
+
+                System.out.println("Previous data loaded!");
+
+            } catch (IOException | ClassNotFoundException e) {
+                System.out.println("Could not load previous data.");
+                System.out.println("Starting with new data.");
+            }
+        }
+
+        while (true) {
+
+            System.out.println("\n==================================");
+            System.out.println(" FITNESS & DIET MANAGEMENT SYSTEM");
+            System.out.println("==================================");
+
+            System.out.println("1. Register");
+            System.out.println("2. Login");
+            System.out.println("3. Admin Login");
+            System.out.println("4. Exit");
+
+            int choice = readInt("Enter your choice: ");
+
+            switch (choice) {
+
+                case 1:
+                    register();
+                    break;
+
+                case 2:
+                    login();
+                    break;
+
+                case 3:
+                    adminLogin();
+                    break;
+
+                case 4:
+                    saveInBackground();
+                    System.out.println(
+                        "Thank you for using our system!"
+                    );
+                    sc.close();
+                    return;
+
+                default:
+                    System.out.println("Invalid choice!");
+            }
+        }
+    }
+}
